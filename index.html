@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papers on CDI and ptychography</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#e3e1d9;--acc:#1f5f8b;--acc-ink:#fff;--warn:#9a5b00;--err:#a12a2a;--ok:#1d6b3b}
+@media (prefers-color-scheme:dark){:root{--bg:#17181a;--card:#202225;--ink:#ecebe6;--mute:#9a9a93;--line:#34363a;--acc:#6db3e3;--acc-ink:#0d1b26;--warn:#e0a24a;--err:#ef8a8a;--ok:#7fd39b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar input[type=search]{flex:1 1 240px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+select,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+.status{font-size:13px;color:var(--mute);margin:6px 0 12px;min-height:20px}
+.status.err{color:var(--err)}.status.ok{color:var(--ok)}
+.msg{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 14px;margin:10px 0;font-size:14px}
+.msg b{display:block;margin-bottom:2px}
+</style>
+<div class="wrap">
+  <h1>Papers on CDI and ptychography</h1>
+  <p class="sub" id="sub">PDF files from the Google Drive folder «КИ» (all subfolders). The list is re-read from Drive every time the page is opened. <span class="jr">Journal</span> titles and <span class="jr">arXiv</span> are shown in blue italics.</p>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search by author, title, year…" aria-label="Search">
+    <select id="sort" aria-label="Sort">
+      <option value="num">Sort: number in file name</option>
+      <option value="year-desc">Year, newest first</option>
+      <option value="year-asc">Year, oldest first</option>
+      <option value="author">First author A–Z</option>
+      <option value="added">Recently added to Drive</option>
+    </select>
+    <button id="refresh" type="button">Refresh from Drive</button>
+    <button id="citeSel" type="button" disabled>Citations of selected…</button>
+    <button id="zot" class="zot" type="button" title="Choose a file exported from Zotero (CSL JSON, BibTeX or RIS) to refresh journal, volume, pages and DOI">Update from Zotero</button>
+    <button id="signin" type="button" class="primary">Sign in with Google</button>
+    <input type="file" id="zFile" accept=".json,.bib,.bibtex,.ris,.txt" hidden>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <div id="notice"></div>
+</div>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:var(--bg)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.n,.tbl td.y,.tbl td.s{white-space:nowrap;color:var(--mute)}
+.tbl .t{font-weight:600}
+.tbl .a{color:var(--mute);font-size:13px}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button,.act a{padding:4px 9px;font-size:13px}
+.flag{font-size:11px;color:var(--warn);margin-left:6px}
+.jr{font-style:italic;color:#1a56db}
+button.zot{background:transparent;color:#e57373;border-color:#f0b4b4;font-weight:400}
+button.zot:hover{background:transparent;color:#d32f2f;border-color:#e57373}
+@media (prefers-color-scheme:dark){.jr{color:#7aa7ff}}
+@media (max-width:720px){.tbl th.hide,.tbl td.hide{display:none}}
+</style>
+<div class="wrap" style="padding-top:0">
+  <table class="tbl" id="tbl" aria-label="Papers">
+    <thead><tr><th style="width:28px"><input type="checkbox" id="all" aria-label="Select all"></th><th class="hide">#</th><th>Paper</th><th class="hide">Year</th><th class="hide">Size</th><th>Actions</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:10}
+.ov.on{display:flex}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:900px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.dlg header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dlg header h2{font-size:15px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg .body{padding:12px 14px;overflow:auto}
+.cv{background:#888;overflow:auto;flex:1;display:flex;justify-content:center;align-items:flex-start;padding:10px;min-height:300px}
+.cv canvas{flex:none;max-width:none;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.grid{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;margin-bottom:10px}
+.grid input{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;width:100%}
+.grid label{font-size:13px;color:var(--mute)}
+pre.cit{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.hint{font-size:12px;color:var(--mute)}
+</style>
+<div class="ov" id="viewOv"><div class="dlg" role="dialog" aria-modal="true" aria-label="PDF viewer">
+  <header><h2 id="vTitle"></h2><button id="vClose" type="button">Close</button></header>
+  <div class="tools">
+    <button id="vPrev" type="button">‹</button><span id="vPg">–</span><button id="vNext" type="button">›</button>
+    <button id="vOut" type="button">−</button><button id="vIn" type="button">+</button><button id="vFit" type="button">Fit width</button>
+    <span id="vStat" class="hint"></span>
+  </div>
+  <div class="cv" id="vBox"><canvas id="vCanvas"></canvas></div>
+</div></div>
+
+<div class="ov" id="citeOv"><div class="dlg" role="dialog" aria-modal="true" aria-label="Citation">
+  <header><h2 id="cTitle">Citation</h2><button id="cClose" type="button">Close</button></header>
+  <div class="body">
+    <div id="cFields"></div>
+    <div class="bar">
+      <select id="cFmt" aria-label="Citation format">
+        <option value="bibtex">BibTeX (.bib)</option>
+        <option value="ris">RIS (.ris)</option>
+        <option value="gost2018">ГОСТ Р 7.0.100-2018 (.txt)</option>
+        <option value="gost">ГОСТ Р 7.0.5-2008 (.txt)</option>
+        <option value="apa">APA (.txt)</option>
+      </select>
+      <button id="cDown" class="primary" type="button">Download citation</button>
+      <button id="cCopy" type="button">Copy</button>
+    </div>
+    <pre class="cit" id="cOut"></pre>
+    <div class="hint" id="cHint"></div>
+  </div>
+</div></div>
+
+<script>window.PAPERS_CONFIG=window.PAPERS_CONFIG||{};</script>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const FOLDER_ID = "1R5f2F-BLQKhF5YgJ-RLd__7ZJCJJwwq-";
+const SERVER = "Google Drive";
+/* Bibliographic data: src "Zotero" = exported from the owner's Zotero library (Dec 2026); src "web" = found on publisher / library pages (verified by the owner); keyed by PDF file name. Edits made in the page override it. */
+const ZOTERO = {"[24] Senhorst et al. - 2026 - The 2D approximation quickly breaks down in reflection ptychography.pdf": {"authors": "Senhorst, S.; Witte, S.; Coene, W.", "year": "2026", "title": "The 2D approximation quickly breaks down in reflection ptychography", "journal": "arXiv", "volume": "", "issue": "", "pages": "", "doi": "10.48550/arXiv.2604.05989", "src": "Zotero"}, "[23] Yin et al. - 2026 - Autonomous Algorithm Discovery for Ptychography via Evolutionary LLM Reasoning.pdf": {"authors": "Yin, X.; Du, M.; Deng, J.; Yang, Z.; Han, Y.; Jiang, Y.", "year": "2026", "title": "Autonomous Algorithm Discovery for Ptychography via Evolutionary LLM Reasoning", "journal": "arXiv", "volume": "", "issue": "", "pages": "", "doi": "10.48550/arXiv.2603.05696", "src": "Zotero"}, "[22] Zheng et al. - 2026 - Optimal phase-transfer-enabled high-fidelity Fourier ptychographic quantitative phase imaging.pdf": {"authors": "Zheng, C.; Wang, H.; Chen, Z.; Li, X.; Hao, Q.; Zhang, S.", "year": "2026", "title": "Optimal phase-transfer-enabled high-fidelity Fourier ptychographic quantitative phase imaging", "journal": "Optica", "volume": "13", "issue": "3", "pages": "434-442", "doi": "10.1364/OPTICA.586545", "src": "Zotero"}, "[21] Li and Maiden - 2018 - Multi-slice ptychographic tomography.pdf": {"authors": "Li, P.; Maiden, A.", "year": "2018", "title": "Multi-slice ptychographic tomography", "journal": "Scientific Reports", "volume": "8", "issue": "1", "pages": "2049", "doi": "10.1038/s41598-018-20530-x", "src": "Zotero"}, "[20] Hoidn et al. - 2026 - Towards single-shot coherent imaging via overlap-free ptychography.pdf": {"authors": "Hoidn, O.; Mishra, A.; Henke, S.; Vong, A.; Seaberg, M.", "year": "2026", "title": "Towards single-shot coherent imaging via overlap-free ptychography", "journal": "arXiv", "volume": "", "issue": "", "pages": "", "doi": "10.48550/arXiv.2602.21361", "src": "Zotero"}, "[19] Chew et al. - 2026 - Single-frame randomized probe imaging in the EUV using a high-order harmonic source.pdf": {"authors": "Chew, S. H.; Eschen, W.; Liu, C.; Abdelaal, M.; Limpert, J.; Rothhardt, J.", "year": "2026", "title": "Single-frame randomized probe imaging in the EUV using a high-order harmonic source", "journal": "Optics Express", "volume": "34", "issue": "5", "pages": "7496-7508", "doi": "10.1364/OE.580785", "src": "Zotero"}, "[18] Dong et al. - 2026 - Noise-robust ptychographic imaging via Wirtinger projections.pdf": {"authors": "Dong, J.; Zhou, L.; Zhou, A.; Wang, S.; Li, X.; Dong, Y.", "year": "2026", "title": "Noise-robust ptychographic imaging via Wirtinger projections", "journal": "APL Photonics", "volume": "11", "issue": "2", "pages": "026115", "doi": "10.1063/5.0305211", "src": "Zotero"}, "[17] Cheng et al. - 2026 - Mitigation and quantification of high-frequency instabilities using progressive filtering in burst-m.pdf": {"authors": "Cheng, C.-Y.; Yin, G.-C.; Chen, B.-Y.; Chen, H.-W.; Lee, P.-W.; Chu, K.-C.; Lin, J.-M.; Chen, C.-Y.; Huang, Y.-S.; Lin, C.-M.; Tsai, Y.-W.", "year": "2026", "title": "Mitigation and quantification of high-frequency instabilities using progressive filtering in burst-mode ptychography", "journal": "Optics Express", "volume": "34", "issue": "5", "pages": "7650-7661", "doi": "10.1364/OE.586023", "src": "Zotero"}, "[16] Li et al. - 2025 - Beam Tracking X-Ray Phase-Contrast Imaging Using a Conventional X-Ray Source.pdf": {"authors": "Li, J.; Huang, J.; Liu, X.; Lei, Y.; Mai, B.; Zhang, C.", "year": "2025", "title": "Beam tracking X-ray phase-contrast imaging using a conventional X-ray source", "journal": "Sensors", "volume": "25", "issue": "19", "pages": "6089", "doi": "10.3390/s25196089", "src": "Zotero"}, "[13] Oh et al. - 2025 - Tabletop Lensless Imaging in the Extreme Ultraviolet with Reduced Radiation Dose.pdf": {"authors": "Oh, S.; Mallick, M.; Siefke, T.; Spielmann, C.", "year": "2025", "title": "Tabletop lensless imaging in the extreme ultraviolet with reduced radiation dose", "journal": "arXiv", "volume": "", "issue": "", "pages": "", "doi": "10.48550/arXiv.2505.13075", "src": "Zotero"}, "[12] Lin et al. - 2025 - Ultra-broadband ptychography for dispersive samples.pdf": {"authors": "Lin, H.; Lin, A.; Jin, X.; Li, K.; Niu, J.; Li, J.; Zhang, X.; Liu, T.; Xu, W.; Zhang, F.", "year": "2025", "title": "Ultra-broadband ptychography for dispersive samples", "journal": "Nature Communications", "volume": "16", "issue": "1", "pages": "5714", "doi": "10.1038/s41467-025-61339-3", "src": "Zotero"}, "[3] Zandarco et al. - 2024 - Speckle tracking phase-contrast computed tomography at an inverse Compton X-ray source.pdf": {"authors": "Zandarco, S.; Günther, B.; Riedel, M.; Breitenhuber, G.; Kirst, M.; Achterhold, K.; Pfeiffer, F.; Herzen, J.", "year": "2024", "title": "Speckle Tracking Phase Contrast Computed Tomography at an Inverse Compton X-ray Source", "journal": "Optica Open", "volume": "", "issue": "", "pages": "", "doi": "10.1364/opticaopen.25757220.v1", "src": "Zotero"}, "[7] Kulpe et al. - 2019 - K-edge Subtraction Computed Tomography with a Compact Synchrotron X-ray Source.pdf": {"authors": "Kulpe, S.; Dierolf, M.; Günther, B.; Busse, M.; Achterhold, K.; Gleich, B.; Herzen, J.; Rummeny, E.; Pfeiffer, F.; Pfeiffer, D.", "year": "2019", "title": "K-edge Subtraction Computed Tomography with a Compact Synchrotron X-ray Source", "journal": "Scientific Reports", "volume": "9", "issue": "1", "pages": "13332", "doi": "10.1038/s41598-019-49899-z", "src": "Zotero"}, "[6] Günther et al. - 2025 - Rapid X-ray energy switching for optimised K-edge subtraction imaging at narrow-band inverse Compton.pdf": {"authors": "Günther, B.; Kokhanovskyi, I.; Dierolf, M.; Achterhold, K.; Pfeiffer, F.", "year": "2025", "title": "Rapid X-ray energy switching for optimised K-edge subtraction imaging at narrow-band inverse Compton X-ray sources", "journal": "Optics Express", "volume": "33", "issue": "22", "pages": "47321", "doi": "10.1364/OE.571579", "src": "Zotero"}, "[1] Günther et al. - 2020 - The versatile X-ray beamline of the Munich Compact Light Source design, instrumentation and applica.pdf": {"authors": "Günther, B.; Gradl, R.; Jud, C.; Eggl, E.; Huang, J.; Kulpe, S.; Achterhold, K.; Gleich, B.; Dierolf, M.; Pfeiffer, F.", "year": "2020", "title": "The versatile X-ray beamline of the Munich Compact Light Source: design, instrumentation and applications", "journal": "Journal of Synchrotron Radiation", "volume": "27", "issue": "5", "pages": "1395-1414", "doi": "10.1107/S1600577520008309", "src": "Zotero"}, "[4] Gradl et al. - 2018 - In vivo Dynamic Phase-Contrast X-ray Imaging using a Compact Light Source.pdf": {"authors": "Gradl, R.; Dierolf, M.; Günther, B.; Hehn, L.; Möller, W.; Kutschke, D.; Yang, L.; Donnelley, M.; Murrie, R.; Erl, A.; Stoeger, T.; Gleich, B.; Achterhold, K.; Schmid, O.; Pfeiffer, F.; Morgan, K. S.", "year": "2018", "title": "In vivo dynamic phase-contrast X-ray imaging using a compact light source", "journal": "Scientific Reports", "volume": "8", "issue": "1", "pages": "6788", "doi": "10.1038/s41598-018-24763-8", "src": "Zotero"}, "[2] Gradl и др. - 2017 - Propagation-based Phase-Contrast X-ray Imaging at a Compact Light Source.pdf": {"authors": "Gradl, R.; Dierolf, M.; Hehn, L.; Günther, B.; Yildirim, A. Ö.; Gleich, B.; Achterhold, K.; Pfeiffer, F.; Morgan, K. S.", "year": "2017", "title": "Propagation-based Phase-Contrast X-ray Imaging at a Compact Light Source", "journal": "Scientific Reports", "volume": "7", "issue": "1", "pages": "4908", "doi": "10.1038/s41598-017-04739-w", "src": "Zotero"}, "[5] Chi et al. - 2017 - Recent progress of phase-contrast imaging at Tsinghua Thomson-scattering X-ray source.pdf": {"authors": "Chi, Z.; Yan, L.; Du, Y.; Zhang, Z.; Huang, W.; Chen, H.; Tang, C.", "year": "2017", "title": "Recent progress of phase-contrast imaging at Tsinghua Thomson-scattering X-ray source", "journal": "Nuclear Instruments and Methods in Physics Research Section B: Beam Interactions with Materials and Atoms", "volume": "402", "issue": "", "pages": "364-369", "doi": "10.1016/j.nimb.2017.02.062", "src": "Zotero"}, "[11] Batey et al. - 2021 - X-Ray Ptychography with a Laboratory Source.pdf": {"authors": "Batey, D. J.; Van Assche, F.; Vanheule, S.; Boone, M. N.; Parnell, A. J.; Mykhaylyk, O. O.; Rau, C.; Cipiccia, S.", "year": "2021", "title": "X-Ray Ptychography with a Laboratory Source", "journal": "Physical Review Letters", "volume": "126", "issue": "19", "pages": "193902", "doi": "10.1103/PhysRevLett.126.193902", "src": "Zotero"}, "[14] Popov и др. - 2020 - Wave packet in the phase problem in optics and ptychography.pdf": {"authors": "Popov, N. L.; Artyukov, I. A.; Vinogradov, A. V.; Protopopov, V. V.", "year": "2020", "title": "Wave packet in the phase problem in optics and ptychography", "journal": "Physics-Uspekhi", "volume": "63", "issue": "8", "pages": "766-774", "doi": "10.3367/UFNe.2020.05.038775", "src": "Zotero"}, "Mușat et al. - 2022 - A High-Energy and High-Intensity Inverse Compton Scattering Source Based on CompactLight Technology.pdf": {"authors": "Mușat, V.; Latina, A.; D’Auria, G.", "year": "2022", "title": "A high-energy and high-intensity inverse compton scattering source based on CompactLight technology", "journal": "Photonics", "volume": "9", "issue": "5", "pages": "308", "doi": "10.3390/photonics9050308", "src": "Zotero"}, "[15] KSF-10-23-st2.pdf": {"authors": "Артюков, И. А.; Виноградов, А. В.; Горбунков, М. В.; Маслова, Ю. Я.; Попов, Н. Л.", "year": "2023", "title": "Метод виртуальной линзы для восстановления фазы изображения в ближней зоне", "journal": "Краткие сообщения по физике ФИАН", "volume": "", "issue": "10", "pages": "11-19", "doi": "", "src": "Zotero"}, "Диагностика СКИФ.pdf": {"authors": "Хомяков, Ю. В.; Мешков, О. И.; Назьмов, В. П.; Ракшун, Я. В.; Чернов, В. А.; Чхало, Н. И.", "year": "2025", "title": "Диагностика электронного пучка ЦКП ”СКИФ“ в жестком рентгеновском диапазоне", "journal": "Журнал технической физики", "volume": "95", "issue": "10", "pages": "1973-1983", "doi": "10.61011/JTF.2025.10.61351.140-25", "src": "Zotero"}, "[9] Massimi et al. - 2019 - Laboratory-based x-ray phase contrast CT technology for clinical intra-operative specimen imaging.pdf": {"authors": "Massimi, L.; Hagen, C. K.; Endrizzi, M.; Munro, P. R. T.; Havariyoun, G.; Hawker, P. M. S.; Smit, B.; Astolfo, A.; Larkin, O. J.; Waltham, R. M.; Shah, Z.; Duffy, S. W.; Nelan, R. L.; Peel, A.; Suaris, T.; Jones, J. L.; Haig, I. G.; Olivo, A.", "year": "2019", "title": "Laboratory-based x-ray phase contrast CT technology for clinical intra-operative specimen imaging", "journal": "Proc. SPIE 10948, Medical Imaging 2019: Physics of Medical Imaging", "volume": "", "issue": "", "pages": "109481R", "doi": "10.1117/12.2511770", "src": "web"}, "[8] McNeil et al. - 2010 - Imaging fossilised spiders in amber using lab-based phase contrast x-ray tomography.pdf": {"authors": "McNeil, A.; Bradley, R. S.; Withers, P. J.; Penney, D.", "year": "2010", "title": "Imaging fossilised spiders in amber using lab-based phase contrast x-ray tomography", "journal": "Proc. SPIE 7804, Developments in X-Ray Tomography VII", "volume": "", "issue": "", "pages": "78041Q", "doi": "10.1117/12.873024", "src": "web"}, "[10] Mayo et al. - 2006 - Laboratory-based x-ray micro-tomography with submicron resolution.pdf": {"authors": "Mayo, S.; Miller, P.; Wilkins, S. W.; Gao, D.; Gureyev, T.", "year": "2006", "title": "Laboratory-based x-ray micro-tomography with submicron resolution", "journal": "Proc. SPIE 6318, Developments in X-Ray Tomography V", "volume": "", "issue": "", "pages": "63181E", "doi": "10.1117/12.680154", "src": "web"}, "Walter et al. - 2009 - A new high quality X-ray source for Cultural Heritage.pdf": {"authors": "Walter, P.; Variola, A.; Zomer, F.; Jaquet, M.; Loulergue, A.", "year": "2009", "title": "A new high quality X-ray source for Cultural Heritage", "journal": "Comptes Rendus Physique", "volume": "10", "issue": "7", "pages": "676–690", "doi": "10.1016/j.crhy.2009.09.001", "src": "web"}, "Hornberger et al. - 2021 - Inverse compton scattering X-ray source for research, industry and medical applications.pdf": {"authors": "Hornberger, B.; Kasahara, J.; Ruth, R.; Loewen, R.; Khaydarov, J.", "year": "2021", "title": "Inverse compton scattering X-ray source for research, industry and medical applications", "journal": "Proc. SPIE 11886, International Conference on X-Ray Lasers 2020", "volume": "", "issue": "", "pages": "1188609", "doi": "10.1117/12.2591977", "src": "web"}, "Dierolf - CompactLight Complementary Use and Opportunities Online workshop, November 9th, 202.pdf": {"authors": "Dierolf, M.", "year": "2021", "title": "The Munich Compact Light Source (MuCLS) – a user-centered inverse Compton facility", "journal": "CompactLight Complementary Use and Opportunities, online workshop, 9 November 2021 (presentation)", "volume": "", "issue": "", "pages": "", "doi": "", "src": "web"}, "ICS Methods.pdf": {"authors": "", "year": "", "title": "ICS Methods", "journal": "", "volume": "", "issue": "", "pages": "", "doi": "", "src": "note", "note": true}};
+const $ = id => document.getElementById(id);
+const state = { papers: [], meta: {}, sel: new Set(), bytes: new Map(), mcp: null, db: null, dl: null };
+
+function status(t, cls){ const s=$("status"); s.textContent=t||""; s.className="status "+(cls||""); }
+function notice(title, text){
+  const n=$("notice"); n.textContent="";
+  if(!title) return;
+  const d=document.createElement("div"); d.className="msg";
+  const b=document.createElement("b"); b.textContent=title; d.appendChild(b);
+  d.appendChild(document.createTextNode(text)); n.appendChild(d);
+}
+function fmtSize(n){ n=+n; if(!n) return ""; return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"; }
+
+/* ---------- file name -> metadata ---------- */
+function parseName(f){
+  const name=(f.title||"").replace(/\.pdf$/i,"");
+  const m=name.match(/^(?:\[(\d+)\]\s*)?(.+?)\s+-\s+(\d{4})\s+-\s+(.+)$/);
+  if(m) return {num:m[1]?+m[1]:null, authors:m[2].trim(), year:m[3], title:m[4].trim(), parsed:true};
+  const m2=name.match(/^(?:\[(\d+)\]\s*)?(.+)$/);
+  return {num:m2&&m2[1]?+m2[1]:null, authors:"", year:"", title:(m2?m2[2]:name).trim(), parsed:false};
+}
+function paperFromFile(f){
+  const p=parseName(f);
+  const base={id:f.id,file:f.title,size:f.fileSize,created:f.createdTime||"",url:f.viewUrl,
+          num:p.num,authors:p.authors,year:p.year,title:p.title,parsed:p.parsed,
+          journal:"",volume:"",issue:"",pages:"",doi:""};
+  const z=ZOTERO[f.title];
+  return z?Object.assign(base,z,{parsed:true,zotero:true}):base;
+}
+function merged(p){ return Object.assign({}, p, state.meta[p.id]||{}); }
+
+/* ---------- Drive access ---------- */
+function asObj(x){ if(typeof x==="string"){ try{return JSON.parse(x);}catch(e){return {};} } return x||{}; }
+async function listAll(){
+  let tok, out=[], guard=0;
+  do{
+    const input={query:"'"+FOLDER_ID+"' in ancestors and mimeType = 'application/pdf'",pageSize:100,excludeContentSnippets:true,orderBy:"modifiedTime desc"};
+    if(tok) input.pageToken=tok;
+    const r=await state.mcp.callTool(SERVER,"search_files",input,{cache:false});
+    const o=asObj(r.payload);
+    (o.files||[]).forEach(f=>out.push(f));
+    tok=o.nextPageToken; guard++;
+  }while(tok && guard<30);
+  return out;
+}
+function longestString(x, best){
+  best=best||"";
+  if(typeof x==="string"){ return x.length>best.length?x:best; }
+  if(x&&typeof x==="object"){ for(const k in x){ best=longestString(x[k],best); } }
+  return best;
+}
+async function getBytes(p){
+  if(state.bytes.has(p.id)) return state.bytes.get(p.id);
+  const r=await state.mcp.callTool(SERVER,"download_file_content",{fileId:p.id},{cache:false});
+  let s=longestString(r.payload)||longestString(r.content);
+  s=s.replace(/^data:[^,]*,/,"").replace(/\s+/g,"");
+  if(s.length<100) throw {code:"bad_content",message:"Unexpected download answer"};
+  const bin=atob(s), u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  if(String.fromCharCode(u[0],u[1],u[2],u[3])!=="%PDF") throw {code:"bad_content",message:"Not a PDF"};
+  state.bytes.set(p.id,u); return u;
+}
+function errText(e){
+  const c=e&&e.code;
+  if(c==="server_not_connected"||c==="needs_reauth") return "Google Drive is not connected for your account. Connect (or reconnect) the Google Drive connector in your Claude settings, then reload this page.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required") return "Access to Google Drive was not allowed for this page. Reload and allow it when asked.";
+  if(c==="response_too_large") return "This file is too large to be passed through the connector. Use «Open in Drive».";
+  if(c==="selection_required") return "You have several Google Drive connectors; choose one when asked and reload.";
+  if(c==="blocked_by_policy") return "Your organization blocks this Drive action.";
+  return (e&&e.message)||"Unexpected error";
+}
+
+/* ---------- list rendering ---------- */
+function cmp(a,b,mode){
+  const A=merged(a),B=merged(b);
+  if(mode==="year-desc") return (B.year||"0").localeCompare(A.year||"0");
+  if(mode==="year-asc") return (A.year||"9999").localeCompare(B.year||"9999");
+  if(mode==="author") return (A.authors||"~").localeCompare(B.authors||"~");
+  if(mode==="added") return (B.created||"").localeCompare(A.created||"");
+  return (A.num==null?1e9:A.num)-(B.num==null?1e9:B.num) || A.title.localeCompare(B.title);
+}
+function btn(label,fn,cls){ const b=document.createElement("button"); b.type="button"; b.textContent=label; if(cls)b.className=cls; b.addEventListener("click",fn); return b; }
+function render(){
+  const q=$("q").value.trim().toLowerCase(), mode=$("sort").value;
+  const list=state.papers.filter(p=>{const m=merged(p);return !q||(m.authors+" "+m.title+" "+m.year+" "+p.file).toLowerCase().includes(q);}).sort((a,b)=>cmp(a,b,mode));
+  const tb=$("rows"); tb.textContent="";
+  list.forEach(p=>{
+    const m=merged(p), tr=document.createElement("tr");
+    const c0=document.createElement("td"), cb=document.createElement("input");
+    cb.type="checkbox"; cb.checked=state.sel.has(p.id); cb.setAttribute("aria-label","Select "+m.title);
+    cb.addEventListener("change",()=>{cb.checked?state.sel.add(p.id):state.sel.delete(p.id);$("citeSel").disabled=!state.sel.size;});
+    c0.appendChild(cb); tr.appendChild(c0);
+    const c1=document.createElement("td"); c1.className="n hide"; c1.textContent=p.num==null?"":p.num; tr.appendChild(c1);
+    const c2=document.createElement("td"), t=document.createElement("div"), a=document.createElement("div");
+    t.className="t"; t.textContent=m.title; a.className="a"; a.textContent=(m.authors||"(authors not recognised)")+(m.year?" · "+m.year:"");
+    if(m.journal){ a.appendChild(document.createTextNode(" · ")); const j=document.createElement("span"); j.className="jr"; j.textContent=m.journal; a.appendChild(j);
+      const det=[m.volume&&"vol. "+m.volume,m.issue&&"no. "+m.issue,m.pages&&"p. "+m.pages].filter(Boolean).join(", "); if(det) a.appendChild(document.createTextNode(", "+det)); }
+    const fl=m.note?"internal note, not a publication":(!p.parsed&&!state.meta[p.id]?"metadata incomplete":"");
+    if(fl){ const f=document.createElement("span"); f.className="flag"; f.textContent=fl; t.appendChild(f); }
+    c2.append(t,a); tr.appendChild(c2);
+    const c3=document.createElement("td"); c3.className="y hide"; c3.textContent=m.year; tr.appendChild(c3);
+    const c4=document.createElement("td"); c4.className="s hide"; c4.textContent=fmtSize(p.size); tr.appendChild(c4);
+    const c5=document.createElement("td"), act=document.createElement("div"); act.className="act";
+    act.appendChild(btn("View",()=>openViewer(p)));
+    act.appendChild(btn("Download",e=>downloadPdf(p,e.target)));
+    act.appendChild(btn("Citation",()=>openCite(p)));
+    if(p.url&&/^https:\/\//.test(p.url)){ const l=document.createElement("a"); l.className="btn"; l.href=p.url; l.target="_blank"; l.rel="noopener"; l.textContent="Open in Drive"; act.appendChild(l); }
+    c5.appendChild(act); tr.appendChild(c5); tb.appendChild(tr);
+  });
+  if(!list.length){ const tr=document.createElement("tr"),td=document.createElement("td"); td.colSpan=6; td.style.color="var(--mute)"; td.textContent=state.papers.length?"No papers match the search.":"No papers loaded yet."; tr.appendChild(td); tb.appendChild(tr); }
+}
+$("q").addEventListener("input",render); $("sort").addEventListener("change",render);
+$("all").addEventListener("change",e=>{ if(e.target.checked) state.papers.forEach(p=>state.sel.add(p.id)); else state.sel.clear(); $("citeSel").disabled=!state.sel.size; render(); });
+
+/* ---------- download PDF ---------- */
+async function downloadPdf(p,b){
+  if(!state.dl){ status("Saving files is not available in this view. Use «Open in Drive».","err"); return; }
+  const old=b.textContent; b.disabled=true; b.textContent="Loading…";
+  try{
+    const u=await getBytes(p);
+    await state.dl.save({filename:p.file.replace(/[\\/:*?"<>|]/g,"_"),data:new Blob([u],{type:"application/pdf"})});
+    status("Saved: "+p.file,"ok");
+  }catch(e){ if(!e||e.code!=="declined") status("Download failed: "+errText(e),"err"); }
+  finally{ b.disabled=false; b.textContent=old; }
+}
+
+/* ---------- PDF viewer (pdf.js) ---------- */
+let pdfLib=null, pdfDoc=null, pgNo=1, zoom=1, rendering=false;
+function loadPdfJs(){
+  if(pdfLib) return Promise.resolve(pdfLib);
+  return new Promise((res,rej)=>{
+    const s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload=()=>{ pdfLib=window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(pdfLib); };
+    s.onerror=()=>rej({message:"Could not load the PDF renderer"});
+    document.head.appendChild(s);
+  });
+}
+async function drawPage(){
+  if(!pdfDoc||rendering) return; rendering=true;
+  try{
+    const pg=await pdfDoc.getPage(pgNo), v1=pg.getViewport({scale:1}), box=$("vBox");
+    const fit=Math.max(120,box.clientWidth-24)/v1.width, scale=fit*zoom, dpr=window.devicePixelRatio||1;
+    const vp=pg.getViewport({scale:scale*dpr}), cv=$("vCanvas");
+    cv.width=Math.floor(vp.width); cv.height=Math.floor(vp.height);
+    cv.style.width=(v1.width*scale)+"px"; cv.style.height=(v1.height*scale)+"px";
+    await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+    $("vPg").textContent=pgNo+" / "+pdfDoc.numPages;
+  }catch(e){ $("vStat").textContent="Render error: "+(e.message||e); }
+  rendering=false;
+}
+async function openViewer(p){
+  $("viewOv").classList.add("on"); $("vTitle").textContent=p.file; $("vStat").textContent="Loading…"; pdfDoc=null; pgNo=1; zoom=1;
+  const cv=$("vCanvas"); cv.getContext("2d").clearRect(0,0,cv.width,cv.height); $("vPg").textContent="–";
+  try{
+    const [lib,u]=await Promise.all([loadPdfJs(),getBytes(p)]);
+    pdfDoc=await lib.getDocument({data:u.slice(0)}).promise; $("vStat").textContent=""; await drawPage();
+  }catch(e){ $("vStat").textContent="Cannot open: "+errText(e); }
+}
+$("vClose").onclick=()=>{$("viewOv").classList.remove("on");pdfDoc=null;};
+$("vPrev").onclick=()=>{if(pdfDoc&&pgNo>1){pgNo--;drawPage();}};
+$("vNext").onclick=()=>{if(pdfDoc&&pgNo<pdfDoc.numPages){pgNo++;drawPage();}};
+$("vIn").onclick=()=>{zoom=Math.min(3,zoom+.2);drawPage();};
+$("vOut").onclick=()=>{zoom=Math.max(.4,zoom-.2);drawPage();};
+$("vFit").onclick=()=>{zoom=1;drawPage();};
+window.addEventListener("resize",()=>{ if($("viewOv").classList.contains("on")) drawPage(); });
+document.addEventListener("keydown",e=>{ if(!$("viewOv").classList.contains("on"))return; if(e.key==="ArrowRight")$("vNext").click(); if(e.key==="ArrowLeft")$("vPrev").click(); if(e.key==="Escape")$("vClose").click(); });
+</script>
+
+<script>
+/* ---------- citations ---------- */
+function authorList(m){
+  let raw=(m.authors||"").trim(), etal=false;
+  if(/\s+(et al\.?|и др\.?)$/i.test(raw)){ etal=true; raw=raw.replace(/\s+(et al\.?|и др\.?)$/i,""); }
+  let parts=raw.includes(";")?raw.split(";"):raw.split(/\s+(?:and|и)\s+/);
+  parts=parts.map(s=>s.trim()).filter(Boolean);
+  return {names:parts,etal};
+}
+function bibKey(m,p){ const a=authorList(m).names[0]||"paper"; return (a.split(/[ ,]/)[0].replace(/[^\p{L}\d]/gu,"")||"paper")+(m.year||"")+(p.num||""); }
+function gostName(n){
+  n=n.trim(); let s=n,i="";
+  if(n.includes(",")){ const k=n.indexOf(","); s=n.slice(0,k).trim(); i=n.slice(k+1).trim(); }
+  else { const mm=n.match(/^(\p{L}[\p{L}'-]*)\s+((?:\p{Lu}\.\s*)+)$/u); if(mm){ s=mm[1]; i=mm[2].trim(); } }
+  return {s,i};
+}
+function gost2018(m,A){
+  const names=A.names.map(gostName), n=names.length, ru=/[А-Яа-яЁё]/.test(m.authors||m.title||"");
+  const dash=" – ", etalTxt=ru?"[и др.]":"[et al.]";
+  const resp=names.slice(0,3).map(x=>x.i?x.i+" "+x.s:x.s).join(", ")+((A.etal||n>3)?" "+etalTxt:"");
+  let head="";
+  if(n>=1&&n<=3&&!A.etal){ const h=names[0]; head=(h.i?h.s+", "+h.i:h.s+".")+" "; }
+  let r=head+m.title+(n?" / "+resp:"");
+  if(m.journal) r+=" // "+m.journal;
+  r+=". ";
+  const yr=m.year?"– "+m.year+".":"";
+  const vol=(m.volume?(ru?"Т. ":"Vol. ")+m.volume:"")+(m.issue?(m.volume?", ":"")+(ru?"№ ":"no. ")+m.issue:"");
+  const pg=m.pages?(ru?"С. ":"P. ")+m.pages.replace(/(\d)\s*-+\s*(\d)/,"$1–$2"):"";
+  r+=[yr,vol&&"– "+vol+".",pg&&"– "+pg+".",m.doi&&"– DOI: "+m.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//,"")+"."].filter(Boolean).join(" ");
+  return r.replace(/\s+$/,"").replace(/\.\.$/,".")+"\n";
+}
+function cite(p,fmt){
+  const m=merged(p), A=authorList(m);
+  const j=m.journal, v=m.volume, pg=m.pages, doi=m.doi, y=m.year, t=m.title;
+  if(fmt==="bibtex"){
+    const au=A.names.join(" and ")+(A.etal?" and others":"");
+    const f=[["author",au],["title",t],["journal",j],["year",y],["volume",v],["pages",pg.replace(/(\d)-(\d)/,"$1--$2")],["doi",doi]].filter(x=>x[1]);
+    return "@article{"+bibKey(m,p)+",\n"+f.map(x=>"  "+x[0]+" = {"+x[1]+"}").join(",\n")+"\n}\n";
+  }
+  if(fmt==="ris"){
+    const l=["TY  - JOUR"]; A.names.forEach(n=>l.push("AU  - "+n)); if(A.etal) l.push("AU  - et al.");
+    l.push("TI  - "+t); if(j)l.push("JO  - "+j); if(y)l.push("PY  - "+y); if(v)l.push("VL  - "+v);
+    if(pg){const s=pg.split(/[-–]/); l.push("SP  - "+s[0]); if(s[1])l.push("EP  - "+s[1]);}
+    if(doi)l.push("DO  - "+doi); l.push("ER  - "); return l.join("\n")+"\n";
+  }
+  const au=A.names.join(", ")+(A.etal?(A.names.length?" et al.":"et al."):"");
+  if(fmt==="apa"){
+    return (au?au+" ":"")+(y?"("+y+"). ":"")+t+". "+(j?j+(v?", "+v:"")+(pg?", "+pg:"")+". ":"")+(doi?"https://doi.org/"+doi.replace(/^https?:\/\/doi\.org\//,""):"")+"\n";
+  }
+  if(fmt==="gost2018") return gost2018(m,A);
+  // GOST R 7.0.5-2008 (simplified, journal article)
+  return (au?au+" ":"")+t+(j?" // "+j+". ":". ")+(y?"– "+y+".":"")+(v?" – Vol. "+v+".":"")+(pg?" – P. "+pg+".":"")+(doi?" – DOI: "+doi.replace(/^https?:\/\/doi\.org\//,"")+".":"")+"\n";
+}
+const EXT={bibtex:"bib",ris:"ris",gost2018:"txt",gost:"txt",apa:"txt"};
+let citeP=null, citeMany=null;
+const FIELDS=[["authors","Authors"],["year","Year"],["title","Title"],["journal","Journal"],["volume","Volume"],["issue","Issue"],["pages","Pages"],["doi","DOI"]];
+function renderCite(){
+  const fmt=$("cFmt").value;
+  const list=citeMany||[citeP];
+  const out=$("cOut"); out.textContent="";
+  list.forEach((p,i)=>{
+    const txt=cite(p,fmt)+(i<list.length-1?"\n":""), j=merged(p).journal;
+    if(!j||txt.indexOf(j)<0){ out.appendChild(document.createTextNode(txt)); return; }
+    txt.split(j).forEach((part,k,arr)=>{ out.appendChild(document.createTextNode(part)); if(k<arr.length-1){ const sp=document.createElement("span"); sp.className="jr"; sp.textContent=j; out.appendChild(sp); } });
+  });
+}
+function openCite(p){
+  citeP=p; citeMany=null; $("cTitle").textContent="Citation";
+  const box=$("cFields"); box.textContent=""; const g=document.createElement("div"); g.className="grid";
+  const m=merged(p);
+  FIELDS.forEach(([k,lab])=>{
+    const l=document.createElement("label"); l.textContent=lab; l.htmlFor="f_"+k;
+    const i=document.createElement("input"); i.id="f_"+k; i.value=m[k]||"";
+    i.addEventListener("input",()=>{ state.meta[p.id]=Object.assign({},state.meta[p.id]||{},{[k]:i.value}); renderCite(); scheduleSave(p.id); });
+    g.append(l,i);
+  });
+  box.appendChild(g);
+  $("cHint").textContent="For papers found in the owner\u2019s Zotero library the fields are filled from it; otherwise authors, year and title come from the PDF file name. Add or correct journal, volume, pages and DOI to complete the citation. Edits are stored in your browser only. Separate several authors with «;».";
+  renderCite(); $("citeOv").classList.add("on");
+}
+$("citeSel").onclick=()=>{
+  citeMany=state.papers.filter(p=>state.sel.has(p.id)); citeP=null;
+  $("cTitle").textContent="Citations of "+citeMany.length+" selected papers"; $("cFields").textContent="";
+  $("cHint").textContent="To correct metadata open a single paper with its «Citation» button."; renderCite(); $("citeOv").classList.add("on");
+};
+$("cFmt").onchange=renderCite;
+$("cClose").onclick=()=>$("citeOv").classList.remove("on");
+$("cCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("cOut").textContent); status("Citation copied.","ok"); }catch(e){ status("Copy is blocked here; select the text and copy it manually.","err"); } };
+$("cDown").onclick=async()=>{
+  if(!state.dl){ status("Saving files is not available in this view; use Copy.","err"); return; }
+  const fmt=$("cFmt").value, base=citeMany?"citations":bibKey(merged(citeP),citeP);
+  try{ await state.dl.save({filename:base+"."+EXT[fmt],data:$("cOut").textContent}); status("Citation saved.","ok"); }
+  catch(e){ if(!e||e.code!=="declined") status("Could not save the citation file.","err"); }
+};
+
+/* ---------- shared metadata (db) with local fallback ---------- */
+const LS="paperlib-meta-v1"; let saveTimers={};
+function lsRead(k){ try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;} }
+function lsWrite(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} }
+async function loadMeta(){
+  state.meta=lsRead(LS)||{};
+  if(!state.db) return;
+  try{
+    const snap=await state.db.collection("meta").get();
+    const docs=snap.docs||[];
+    docs.forEach(d=>{ const data=typeof d.data==="function"?d.data():d.data; if(data) state.meta[d.id]=Object.assign({},state.meta[d.id]||{},data); });
+  }catch(e){}
+}
+function scheduleSave(id){
+  lsWrite(LS,state.meta); render();
+  clearTimeout(saveTimers[id]);
+  saveTimers[id]=setTimeout(async()=>{
+    if(!state.db) return;
+    try{ await state.db.doc("meta/"+id).set(state.meta[id]); }
+    catch(e){ status("Saved in your browser only (you can't edit the shared page).",""); }
+  },800);
+}
+
+
+/* ---------- Update from Zotero (import of a Zotero export file) ---------- */
+const stripTags=t=>String(t||"").replace(/<[^>]+>/g,"").replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+const normT=t=>stripTags(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function initials(g){ return g.replace(/\./g,". ").split(/\s+/).filter(Boolean).map(x=>x.split("-").filter(Boolean).map(y=>y[0].toUpperCase()+".").join("-")).join(" "); }
+function fmtAuthor(family,given){ return given?family+", "+initials(given):family; }
+function fromCSL(txt){
+  let a=JSON.parse(txt); if(!Array.isArray(a)) a=a.items||[a];
+  return a.filter(x=>x&&x.title).map(x=>{
+    const doi=String(x.DOI||"").replace(/^(doi:\s*|https?:\/\/(dx\.)?doi\.org\/)/i,"");
+    let j=stripTags(x["container-title"]||x["collection-title"]||"");
+    if(!j&&/^10\.48550\/arxiv/i.test(doi)) j="arXiv"; if(!j&&/arxiv/i.test(x.publisher||"")) j="arXiv";
+    const d=x.issued&&x.issued["date-parts"]&&x.issued["date-parts"][0];
+    return {title:stripTags(x.title),authors:(x.author||[]).map(u=>u.literal||fmtAuthor(u.family||"",u.given||"")).join("; "),
+      year:d?String(d[0]):(String(x.issued&&x.issued.literal||"").slice(0,4)),journal:j,volume:String(x.volume||""),issue:String(x.issue||""),pages:String(x.page||""),doi};
+  });
+}
+function fromRIS(txt){
+  return txt.split(/^ER\s+-.*$/m).map(blk=>{
+    const r={au:[]}; blk.split(/\r?\n/).forEach(l=>{ const m=l.match(/^([A-Z][A-Z0-9])\s+-\s?(.*)$/); if(!m) return; const k=m[1],v=m[2].trim();
+      if(k==="AU"||k==="A1") r.au.push(v); else if(k==="TI"||k==="T1") r.title=r.title||v; else if(["JO","JF","T2","JA"].includes(k)) r.j=r.j||v;
+      else if(k==="PY"||k==="Y1"||k==="DA") r.y=r.y||v.slice(0,4); else if(k==="VL") r.vol=v; else if(k==="IS") r.is=v; else if(k==="SP") r.sp=v; else if(k==="EP") r.ep=v; else if(k==="DO") r.doi=v; });
+    return r;}).filter(r=>r.title).map(r=>{
+      const doi=(r.doi||"").replace(/^https?:\/\/(dx\.)?doi\.org\//i,"");
+      return {title:stripTags(r.title),authors:r.au.map(n=>{const i=n.indexOf(","); return i<0?n:fmtAuthor(n.slice(0,i).trim(),n.slice(i+1).trim());}).join("; "),
+        year:r.y||"",journal:r.j||(/^10\.48550\/arxiv/i.test(doi)?"arXiv":""),volume:r.vol||"",issue:r.is||"",pages:r.sp?(r.sp+(r.ep?"-"+r.ep:"")):"",doi};});
+}
+function fromBib(txt){
+  const out=[]; let i=0;
+  while((i=txt.indexOf("@",i))>=0){
+    const o=txt.indexOf("{",i); if(o<0) break; let d=1,k=o+1; while(k<txt.length&&d>0){ const c=txt[k]; if(c==="{")d++; else if(c==="}")d--; k++; }
+    const body=txt.slice(o+1,k-1), f={}; const re=/(\w+)\s*=\s*/g; let m;
+    while((m=re.exec(body))){ let v="",j=re.lastIndex;
+      if(body[j]==="{"){ let dd=1,e=j+1; while(e<body.length&&dd>0){ if(body[e]==="{")dd++; else if(body[e]==="}")dd--; e++; } v=body.slice(j+1,e-1); re.lastIndex=e; }
+      else if(body[j]==='"'){ const e=body.indexOf('"',j+1); v=body.slice(j+1,e); re.lastIndex=e+1; }
+      else { const e=body.indexOf(",",j); v=body.slice(j,e<0?undefined:e); re.lastIndex=e<0?body.length:e; }
+      f[m[1].toLowerCase()]=v.trim(); }
+    i=k; if(!f.title) continue;
+    const doi=(f.doi||"").replace(/^https?:\/\/(dx\.)?doi\.org\//i,"");
+    out.push({title:stripTags(f.title),authors:(f.author||"").split(/\s+and\s+/).map(n=>{ n=stripTags(n); if(n.includes(",")){const q=n.split(","); return fmtAuthor(q[0].trim(),q.slice(1).join(",").trim());} const w=n.split(" "); return w.length>1?fmtAuthor(w.slice(-1)[0],w.slice(0,-1).join(" ")):n; }).join("; "),
+      year:(f.year||f.date||"").slice(0,4),journal:stripTags(f.journal||f.journaltitle||f.booktitle||"")||(/^10\.48550\/arxiv/i.test(doi)?"arXiv":""),volume:f.volume||"",issue:f.number||f.issue||"",pages:(f.pages||"").replace(/--/g,"–"),doi});
+  }
+  return out;
+}
+function parseExport(txt){
+  const t=txt.replace(/^﻿/,"").trim();
+  if(t[0]==="["||t[0]==="{"&&!/^@/.test(t)) return fromCSL(t);
+  if(/^@/m.test(t)) return fromBib(t);
+  if(/^TY\s+-/m.test(t)) return fromRIS(t);
+  throw new Error("Unknown file format. Export from Zotero as CSL JSON, BibTeX or RIS.");
+}
+function sameTitle(a,b){ a=normT(a); b=normT(b); if(!a||!b) return false;
+  return a===b||(b.startsWith(a)&&a.length>=60)||(a.startsWith(b)&&a.length>=60)||(a.startsWith(b)&&b.length>=0.85*a.length)||(b.startsWith(a)&&a.length>=0.85*b.length); }
+async function importZotero(file){
+  try{
+    const recs=parseExport(await file.text());
+    let hit=0; const miss=[];
+    state.papers.forEach(p=>{
+      const titles=[p.title,merged(p).title];
+      const r=recs.find(x=>titles.some(t=>sameTitle(t,x.title)));
+      if(!r){ miss.push(p.file); return; }
+      const upd={}; ["authors","year","title","journal","volume","issue","pages","doi"].forEach(k=>{ if(r[k]) upd[k]=r[k]; });
+      state.meta[p.id]=Object.assign({},state.meta[p.id]||{},upd); hit++; scheduleSave(p.id);
+    });
+    render();
+    status("Zotero update: "+hit+" of "+state.papers.length+" papers refreshed from "+file.name+" ("+recs.length+" records read).",hit?"ok":"err");
+    notice(miss.length?miss.length+" PDF files not found in the Zotero export":"", miss.length?miss.slice(0,6).join("; ")+(miss.length>6?" … and "+(miss.length-6)+" more":""):"");
+  }catch(e){ status("Zotero update failed: "+(e&&e.message||e),"err"); }
+}
+$("zot").onclick=()=>{ $("zFile").value=""; $("zFile").click(); };
+$("zFile").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) importZotero(f); };
+
+/* ---------- load ---------- */
+async function load(){
+  $("refresh").disabled=true;
+  if(!state.papers.length){ const c=lsRead("paperlib-list-v1"); if(c){ state.papers=c; render(); status("Showing the saved list; checking Drive…"); } else status("Reading the Drive folder…"); }
+  else status("Reading the Drive folder…");
+  try{
+    const files=await listAll();
+    const prev=new Set(state.papers.map(p=>p.id));
+    state.papers=files.map(paperFromFile);
+    lsWrite("paperlib-list-v1",state.papers);
+    const added=state.papers.filter(p=>!prev.has(p.id)).length;
+    status(state.papers.length+" papers · updated "+new Date().toLocaleString()+(prev.size&&added?" · "+added+" new":""),"ok");
+    notice();
+  }catch(e){
+    status("Could not read the folder.","err");
+    notice("Cannot reach Google Drive",errText(e)+" The folder must also be shared with your Google account.");
+  }
+  render(); $("refresh").disabled=false;
+}
+$("refresh").onclick=load;
+
+
+</script>
+
+<script>
+/* ---------- standalone mode: Google sign-in + Drive REST API (replaces the Claude connector) ---------- */
+const CFG=window.PAPERS_CONFIG||{};
+const SCOPE="https://www.googleapis.com/auth/drive.readonly";
+let token=null, tokenExp=0;
+function clientId(){ if(CFG.clientId) return CFG.clientId; try{ return localStorage.getItem("papers-cid")||""; }catch(e){ return ""; } }
+function signIn(){
+  return new Promise((res,rej)=>{
+    if(!window.google||!google.accounts||!google.accounts.oauth2) return rej({code:"capability_disabled",message:"The Google sign-in script did not load (check your connection or ad blocker)."});
+    const tc=google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:SCOPE,
+      callback:r=>{ if(r.error) return rej({code:"needs_reauth",message:r.error_description||r.error}); token=r.access_token; tokenExp=Date.now()+(Number(r.expires_in||3600)-60)*1000; res(token); },
+      error_callback:e=>rej({code:"needs_reauth",message:(e&&(e.message||e.type))||"Sign-in was cancelled"})});
+    tc.requestAccessToken();
+  });
+}
+async function api(url,asBuf){
+  if(!token||Date.now()>tokenExp) throw {code:"needs_reauth",message:"Please sign in with Google."};
+  const r=await fetch(url,{headers:{Authorization:"Bearer "+token}});
+  if(r.status===401){ token=null; throw {code:"needs_reauth",message:"Your Google session expired."}; }
+  if(!r.ok) throw {code:r.status===404?"not_found":(r.status===403?"forbidden":"upstream_error"),message:"Google Drive answered "+r.status+(r.status===404?" (no access to the folder with this account?)":"")};
+  return asBuf?r.arrayBuffer():r.json();
+}
+async function listAll(){
+  const out=[], queue=[FOLDER_ID], seen=new Set();
+  while(queue.length){
+    const fid=queue.shift(); if(seen.has(fid)) continue; seen.add(fid); let tok="";
+    do{
+      const q=encodeURIComponent("'"+fid+"' in parents and trashed=false");
+      const j=await api("https://www.googleapis.com/drive/v3/files?q="+q+"&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&fields="+encodeURIComponent("nextPageToken,files(id,name,mimeType,size,createdTime,webViewLink)")+(tok?"&pageToken="+encodeURIComponent(tok):""));
+      (j.files||[]).forEach(f=>{
+        if(f.mimeType==="application/vnd.google-apps.folder") queue.push(f.id);
+        else if(f.mimeType==="application/pdf") out.push({id:f.id,title:f.name,fileSize:f.size,createdTime:f.createdTime,viewUrl:f.webViewLink});
+      });
+      tok=j.nextPageToken||"";
+    }while(tok);
+  }
+  return out;
+}
+async function getBytes(p){
+  if(state.bytes.has(p.id)) return state.bytes.get(p.id);
+  const u=new Uint8Array(await api("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(p.id)+"?alt=media&supportsAllDrives=true",true));
+  state.bytes.set(p.id,u); return u;
+}
+function errText(e){
+  const c=e&&e.code;
+  if(c==="needs_reauth") return "Please click «Sign in with Google» (your sign-in may have expired, or the sign-in was cancelled). "+((e&&e.message)||"");
+  return (e&&e.message)||"Unexpected error";
+}
+state.dl={save:async({filename,data})=>{
+  const b=data instanceof Blob?data:new Blob([data],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000); return {status:"saved"}; }};
+state.mcp={}; state.db=null;
+function setupNotice(){
+  const n=$("notice"); n.textContent="";
+  const d=document.createElement("div"); d.className="msg";
+  const b=document.createElement("b"); b.textContent="One-time setup needed: Google OAuth Client ID"; d.appendChild(b);
+  d.appendChild(document.createTextNode("Put the Client ID into config.js (see README.txt), or paste it here for this browser only: "));
+  const i=document.createElement("input"); i.placeholder="123456789-abc.apps.googleusercontent.com"; i.style.cssText="width:100%;max-width:520px;padding:6px 8px;margin:6px 0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit";
+  const sv=btn("Save",()=>{ try{ localStorage.setItem("papers-cid",i.value.trim()); }catch(e){} notice(); status("Client ID saved. Click «Sign in with Google».",""); },"primary");
+  d.append(document.createElement("br"),i,document.createElement("br"),sv); n.appendChild(d);
+}
+$("signin").onclick=async()=>{
+  if(!clientId()){ setupNotice(); return; }
+  try{ await signIn(); $("signin").textContent="Signed in"; notice(); load(); }
+  catch(e){ status("Sign-in failed: "+errText(e),"err"); }
+};
+(async function init(){
+  await loadMeta(); render();
+  const c=lsRead("paperlib-list-v1");
+  if(c&&c.length){ state.papers=c; render(); status("Showing the saved list. Sign in with Google to refresh it and to open or download files.",""); }
+  else status("Sign in with Google to load the list of papers.","");
+  if(!clientId()) setupNotice();
+})();
+$("refresh").onclick=async()=>{ if(!token||Date.now()>tokenExp){ try{ await signIn(); $("signin").textContent="Signed in"; }catch(e){ status("Sign-in failed: "+errText(e),"err"); return; } } load(); };
+</script>
+</body>
+</html>
